@@ -27,7 +27,7 @@ services:
   # ─────────────────────────────────────────────
   api:
     build:
-      context: ./campaign-api-rest
+      context: ./api-nestjs
       dockerfile: Dockerfile
     container_name: campaign_api
     restart: unless-stopped
@@ -55,7 +55,7 @@ services:
   # ─────────────────────────────────────────────
   migrations:
     build:
-      context: ./campaign-api-rest
+      context: ./api-nestjs
       dockerfile: Dockerfile
     container_name: campaign_migrations
     depends_on:
@@ -78,7 +78,7 @@ services:
   # ─────────────────────────────────────────────
   seed:
     build:
-      context: ./campaign-api-rest
+      context: ./api-nestjs
       dockerfile: Dockerfile
     container_name: campaign_seed
     depends_on:
@@ -102,7 +102,7 @@ services:
   # ─────────────────────────────────────────────
   frontend:
     build:
-      context: ./campaign-participati
+      context: ./front-rectjs
       dockerfile: Dockerfile
     container_name: campaign_frontend
     restart: unless-stopped

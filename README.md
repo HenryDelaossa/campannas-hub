@@ -73,7 +73,7 @@ proyecto-centro-de-campannas/
 ├── init-db.sql              # Extensiones iniciales de PostgreSQL
 ├── .env.example             # Variables de entorno documentadas
 │
-├── campaign-api-rest/       # Backend NestJS
+├── api-nestjs/       # Backend NestJS
 │   ├── src/
 │   │   ├── auth/            # Autenticación JWT + roles
 │   │   ├── campaigns/       # CRUD de campañas
@@ -82,7 +82,7 @@ proyecto-centro-de-campannas/
 │   │   └── entities/        # Entidades TypeORM
 │   └── scripts/seed.ts      # Crea el usuario admin inicial
 │
-└── campaign-participati/    # Frontend React
+└── front-rectjs/    # Frontend React
     └── src/
         ├── features/        # Módulos por dominio (campaigns, auth, admin…)
         └── shared/          # Componentes, hooks y utilidades compartidas
@@ -94,16 +94,16 @@ proyecto-centro-de-campannas/
 
 **Backend:**
 ```bash
-cd campaign-api-rest
+cd api-nestjs
 npm install
 npm run start:dev
 ```
 
 **Frontend:**
 ```bash
-cd campaign-participati
+cd front-rectjs
 npm install
 npm run dev
 ```
 
-Requiere una instancia de PostgreSQL corriendo localmente. Configurar las variables de entorno en `campaign-api-rest/.env`.
+Requiere una instancia de PostgreSQL corriendo localmente. Configurar las variables de entorno en `api-nestjs/.env`.
