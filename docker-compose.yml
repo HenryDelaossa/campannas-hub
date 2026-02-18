@@ -1,0 +1,115 @@
+services:
+
+  # ─────────────────────────────────────────────
+  # Base de datos PostgreSQL
+  # ─────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: campaign_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-campaign_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-campaign_password}
+      POSTGRES_DB: ${DB_NAME:-campaign_db}
+    ports:
+      - "${DB_PORT_HOST:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-campaign_user} -d ${DB_NAME:-campaign_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─────────────────────────────────────────────
+  # Backend – API NestJS
+  # ─────────────────────────────────────────────
+  api:
+    build:
+      context: ./campaign-api-rest
+      dockerfile: Dockerfile
+    container_name: campaign_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-campaign_user}
+      DB_PASSWORD: ${DB_PASSWORD:-campaign_password}
+      DB_NAME: ${DB_NAME:-campaign_db}
+      DB_SCHEMA: ${DB_SCHEMA:-public}
+      JWT_SECRET: ${JWT_SECRET:-change-this-secret-before-using}
+      DB_SSL: "false"
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-4000}
+      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-4000}
+    ports:
+      - "${API_PORT:-3001}:3001"
+
+  # ─────────────────────────────────────────────
+  # Migraciones – se ejecuta una vez y termina
+  # ─────────────────────────────────────────────
+  migrations:
+    build:
+      context: ./campaign-api-rest
+      dockerfile: Dockerfile
+    container_name: campaign_migrations
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-campaign_user}
+      DB_PASSWORD: ${DB_PASSWORD:-campaign_password}
+      DB_NAME: ${DB_NAME:-campaign_db}
+      DB_SCHEMA: ${DB_SCHEMA:-public}
+    # Sobreescribe el CMD por defecto para correr las migraciones sobre el dist compilado
+    command: ["node", "dist/src/run-migrations.js"]
+    restart: "no"
+
+  # ─────────────────────────────────────────────
+  # Seed – crea el usuario admin inicial (si no existe)
+  # ─────────────────────────────────────────────
+  seed:
+    build:
+      context: ./campaign-api-rest
+      dockerfile: Dockerfile
+    container_name: campaign_seed
+    depends_on:
+      db:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-campaign_user}
+      DB_PASSWORD: ${DB_PASSWORD:-campaign_password}
+      DB_NAME: ${DB_NAME:-campaign_db}
+      DB_SCHEMA: ${DB_SCHEMA:-public}
+    command: ["node", "dist/scripts/seed.js"]
+    restart: "no"
+
+  # ─────────────────────────────────────────────
+  # Frontend – React / Vite (servido por nginx)
+  # ─────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./campaign-participati
+      dockerfile: Dockerfile
+    container_name: campaign_frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${FRONTEND_PORT:-4000}:80"
+
+volumes:
+  db_data:
